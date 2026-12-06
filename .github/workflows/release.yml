@@ -85,4 +85,4 @@ jobs:
           cd /tmp && rm -rf StatsKun-release && mkdir StatsKun-release
           cp -R "$GITHUB_WORKSPACE/StatsKun.app" StatsKun-release/StatsKun.app
           zip -qry StatsKun.zip StatsKun-release/StatsKun.app
-          gh release create "$TAG" StatsKun.zip --title "$TAG" --notes "自動リリース"
+          gh release create "$TAG" StatsKun.zip --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "自動リリース"
