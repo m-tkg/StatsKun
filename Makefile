@@ -1,6 +1,7 @@
 APP_NAME = StatsKun
 CACHE_DIR = .build-cache
 SPARKLE_FRAMEWORK = Vendor/Sparkle.framework
+SIGN_IDENTITY ?= Developer ID Application: Masaki TAKAGI (G72M73C546)
 
 .PHONY: app run clean
 
@@ -17,7 +18,11 @@ app:
 	cp Resources/AppIcon.icns $(APP_NAME).app/Contents/Resources/AppIcon.icns
 	cp $(CACHE_DIR)/$(APP_NAME) $(APP_NAME).app/Contents/MacOS/$(APP_NAME)
 	cp -R $(SPARKLE_FRAMEWORK) $(APP_NAME).app/Contents/Frameworks/
+ifeq ($(AD_HOC),1)
 	codesign --force --deep --sign - $(APP_NAME).app
+else
+	codesign --force --deep --options runtime --timestamp --sign "$(SIGN_IDENTITY)" $(APP_NAME).app
+endif
 
 run: app
 	open $(APP_NAME).app
