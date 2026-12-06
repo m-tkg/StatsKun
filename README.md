@@ -14,10 +14,16 @@ macOS 常駐アプリ（Stats ライク）。
 ## ビルドと実行
 
 ```sh
-make app   # StatsKun.app を生成（ad-hoc 署名）
+make app   # StatsKun.app を生成
 make run   # 起動
 make clean # ビルドキャッシュとアプリを削除
 ```
+
+署名:
+- CI（tag push）では Developer ID Application 証明書で署名します
+  （リポジトリ secret `SIGNING_CERTIFICATE_P12_BASE64` /
+  `SIGNING_CERTIFICATE_PASSWORD` / `SIGNING_IDENTITY` を設定してください）
+- ローカルでは証明書が無い環境で `make app AD_HOC=1` を使ってください
 
 Sparkle 2.10.1 は `Vendor/Sparkle.framework` に同梱しており、
 ビルド時にアプリバンドルへ埋め込まれます。
