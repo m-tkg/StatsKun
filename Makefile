@@ -12,8 +12,9 @@ app:
 		-framework AppKit -framework SwiftUI -framework ServiceManagement -framework IOKit \
 		-F Vendor -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks
 	rm -rf $(APP_NAME).app
-	mkdir -p $(APP_NAME).app/Contents/MacOS $(APP_NAME).app/Contents/Frameworks
+	mkdir -p $(APP_NAME).app/Contents/MacOS $(APP_NAME).app/Contents/Frameworks $(APP_NAME).app/Contents/Resources
 	cp Info.plist $(APP_NAME).app/Contents/Info.plist
+	cp Resources/AppIcon.icns $(APP_NAME).app/Contents/Resources/AppIcon.icns
 	cp $(CACHE_DIR)/$(APP_NAME) $(APP_NAME).app/Contents/MacOS/$(APP_NAME)
 	cp -R $(SPARKLE_FRAMEWORK) $(APP_NAME).app/Contents/Frameworks/
 	codesign --force --deep --sign - $(APP_NAME).app
