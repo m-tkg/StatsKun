@@ -76,6 +76,23 @@ jobs:
             make app AD_HOC=1
           fi
 
+      - name: Notarize
+        if: steps.signing.outputs.present == 'true'
+        env:
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+        run: |
+          ditto -c -k --keepParent StatsKun.app "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" \
+            --apple-id "$NOTARY_APPLE_ID" \
+            --password "$NOTARY_PASSWORD" \
+            --team-id "$NOTARY_TEAM_ID" \
+            --wait --timeout 30m
+          xcrun stapler staple StatsKun.app
+          xcrun stapler validate StatsKun.app
+          spctl -a -vv -t exec StatsKun.app
+
       - name: Create release
         if: steps.check.outputs.exists == 'false'
         env:
@@ -84,5 +101,5 @@ jobs:
           TAG="${{ steps.tag.outputs.tag }}"
           cd /tmp && rm -rf StatsKun-release && mkdir StatsKun-release
           cp -R "$GITHUB_WORKSPACE/StatsKun.app" StatsKun-release/StatsKun.app
-          zip -qry StatsKun.zip StatsKun-release/StatsKun.app
+          ditto -c -k --keepParent StatsKun-release/StatsKun.app StatsKun.zip
           gh release create "$TAG" StatsKun.zip --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "自動リリース"
