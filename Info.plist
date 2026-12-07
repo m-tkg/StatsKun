@@ -9,9 +9,9 @@
     <key>CFBundleIdentifier</key>
     <string>jp.mtkg.statskun</string>
     <key>CFBundleVersion</key>
-    <string>0.1.2</string>
+    <string>0.1.3</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.2</string>
+    <string>0.1.3</string>
     <key>CFBundleExecutable</key>
     <string>StatsKun</string>
     <key>CFBundlePackageType</key>
@@ -21,11 +21,11 @@
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>SUFeedURL</key>
-    <string>https://github.com/m-tkg/StatsKun/releases.atom</string>
+    <string>https://github.com/m-tkg/StatsKun/releases/latest/download/appcast.xml</string>
     <key>SUEnableAutomaticChecks</key>
     <true/>
-    <key>SUValidateUpdates</key>
-    <false/>
+    <key>SUPublicEDKey</key>
+    <string>QDMk2nOCiCck8r5D+iP4HgGQKckRi884col+cF5T9UI=</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
 </dict>

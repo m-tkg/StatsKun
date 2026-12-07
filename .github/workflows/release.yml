@@ -97,9 +97,49 @@ jobs:
         if: steps.check.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
           TAG="${{ steps.tag.outputs.tag }}"
           cd /tmp && rm -rf StatsKun-release && mkdir StatsKun-release
           cp -R "$GITHUB_WORKSPACE/StatsKun.app" StatsKun-release/StatsKun.app
           ditto -c -k --keepParent StatsKun-release/StatsKun.app StatsKun.zip
-          gh release create "$TAG" StatsKun.zip --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "自動リリース"
+
+          # Sparkle appcast を生成 (EdDSA 署名付き)
+          if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then
+            echo "::error::SPARKLE_ED_PRIVATE_KEY シークレットが未設定です。"
+            exit 1
+          fi
+          SPARKLE_VERSION=2.10.1
+          curl -sSL -o sparkle.tar.xz "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz"
+          mkdir -p sparkle-tools && tar -xf sparkle.tar.xz -C sparkle-tools
+          KEY_FILE="$RUNNER_TEMP/sparkle_ed_key"
+          printf '%s' "$SPARKLE_ED_PRIVATE_KEY" > "$KEY_FILE"
+          SIG_ATTRS=$(sparkle-tools/bin/sign_update --ed-key-file "$KEY_FILE" StatsKun.zip)
+          rm -f "$KEY_FILE"
+
+          PLIST="$GITHUB_WORKSPACE/Info.plist"
+          BUILD_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST")
+          SHORT_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")
+          MIN_OS=$(/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$PLIST")
+          PUB_DATE=$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/StatsKun.zip"
+          cat > appcast.xml <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+            <channel>
+              <title>StatsKun</title>
+              <item>
+                <title>${TAG}</title>
+                <pubDate>${PUB_DATE}</pubDate>
+                <sparkle:version>${BUILD_VERSION}</sparkle:version>
+                <sparkle:shortVersionString>${SHORT_VERSION}</sparkle:shortVersionString>
+                <sparkle:minimumSystemVersion>${MIN_OS}</sparkle:minimumSystemVersion>
+                <link>https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}</link>
+                <enclosure url="${URL}" ${SIG_ATTRS} type="application/octet-stream"/>
+              </item>
+            </channel>
+          </rss>
+          EOF
+          cat appcast.xml
+
+          gh release create "$TAG" StatsKun.zip appcast.xml --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "自動リリース"
