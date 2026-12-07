@@ -105,6 +105,7 @@ jobs:
           ditto -c -k --keepParent StatsKun-release/StatsKun.app StatsKun.zip
 
           # Sparkle appcast を生成 (EdDSA 署名付き)
+          # 0.1.3 (Sparkle 版) からの移行用。0.1.3 の利用者がいなくなったら削除してよい。
           if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then
             echo "::error::SPARKLE_ED_PRIVATE_KEY シークレットが未設定です。"
             exit 1
