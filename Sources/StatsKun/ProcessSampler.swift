@@ -74,7 +74,7 @@ enum ProcessSampler {
             let rssBytes = (Double(fields[3]) ?? 0) * 1024
             // RSS には Metal（GPU）で確保したメモリが入らないため、アクティビティモニタと同じ
             // phys_footprint を優先する。取得できない（他ユーザーのプロセス）ときだけ RSS。
-            let bytes = physFootprint(pid: pid).map(Double.init) ?? rssBytes
+            let bytes = physFootprint(pid: pid).map { Double($0) } ?? rssBytes
             records.append(PSRecord(pid: pid, name: name, cpuPercent: cpu, memoryUsedGB: bytes / 1024 / 1024 / 1024))
         }
         return records
