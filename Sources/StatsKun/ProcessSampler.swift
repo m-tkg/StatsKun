@@ -71,10 +71,23 @@ enum ProcessSampler {
             let fields = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
             guard fields.count >= 5, let pid = pid_t(fields[0]), let cpu = Double(fields[1]) else { continue }
             let name = fields[4...].joined(separator: " ").components(separatedBy: "/").last ?? fields[4]
-            let rssKB = Double(fields[3]) ?? 0
-            records.append(PSRecord(pid: pid, name: name, cpuPercent: cpu, memoryUsedGB: rssKB / 1024 / 1024))
+            let rssBytes = (Double(fields[3]) ?? 0) * 1024
+            // RSS には Metal（GPU）で確保したメモリが入らないため、アクティビティモニタと同じ
+            // phys_footprint を優先する。取得できない（他ユーザーのプロセス）ときだけ RSS。
+            let bytes = physFootprint(pid: pid).map(Double.init) ?? rssBytes
+            records.append(PSRecord(pid: pid, name: name, cpuPercent: cpu, memoryUsedGB: bytes / 1024 / 1024 / 1024))
         }
         return records
+    }
+
+    private static func physFootprint(pid: pid_t) -> UInt64? {
+        var info = rusage_info_v4()
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { rebound in
+                proc_pid_rusage(pid, RUSAGE_INFO_V4, rebound)
+            }
+        }
+        return result == 0 ? info.ri_phys_footprint : nil
     }
 
     private static func sampleGPUUsage() -> [pid_t: Double] {
